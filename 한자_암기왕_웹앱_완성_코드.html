@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한자 암기왕 PRO+</title>
+<style>
+body { font-family: Arial; text-align: center; background:#0f172a; color:#fff; }
+.container { max-width:500px; margin:auto; padding:20px; }
+.card { background:#1e293b; padding:20px; border-radius:16px; margin:20px 0; }
+button { padding:10px 20px; margin:5px; border:none; border-radius:10px; cursor:pointer; }
+.correct { color:#22c55e; }
+.wrong { color:#ef4444; }
+.badge { background:#334155; padding:5px 10px; border-radius:10px; display:inline-block; margin:5px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🔥 한자 암기왕 PRO+</h1>
+<p id="level"></p>
+
+<div id="menu">
+<button onclick="startStudy()">학습</button>
+<button onclick="startQuiz()">퀴즈</button>
+<button onclick="reviewWrong()">오답노트</button>
+</div>
+
+<div id="study" style="display:none;">
+<div class="card">
+<h2 id="hanja"></h2>
+<p id="meaning"></p>
+<p id="story"></p>
+<p id="emotion" class="badge"></p>
+</div>
+<button onclick="nextCard()">다음</button>
+<button onclick="goMenu()">메뉴</button>
+</div>
+
+<div id="quiz" style="display:none;">
+<div class="card">
+<h2 id="q_hanja"></h2>
+<div id="choices"></div>
+</div>
+<button onclick="goMenu()">메뉴</button>
+</div>
+
+</div>
+
+<script>
+const data = [
+ {hanja:"休", meaning:"쉴 휴", story:"사람이 나무에 기대 쉬는 모습", emotion:"편안함", next:0},
+ {hanja:"怒", meaning:"성낼 노", story:"마음이 폭발", emotion:"분노", next:0},
+ {hanja:"愛", meaning:"사랑 애", story:"마음을 감싼다", emotion:"사랑", next:0},
+ {hanja:"火", meaning:"불 화", story:"타오르는 불꽃", emotion:"강렬함", next:0}
+];
+
+let index=0, exp=0, level=1, wrongNotes=[];
+
+function save(){ localStorage.setItem('hanjaData', JSON.stringify({exp,level,wrongNotes,data})); }
+function load(){
+ let saved = JSON.parse(localStorage.getItem('hanjaData'));
+ if(saved){ exp=saved.exp; level=saved.level; wrongNotes=saved.wrongNotes; }
+ updateLevel();
+}
+
+function updateLevel(){
+ if(exp>=100){ level++; exp=0; }
+ document.getElementById('level').innerText=`Lv.${level} | EXP:${exp}`;
+ save();
+}
+
+function startStudy(){ hideAll(); study.style.display='block'; showCard(); }
+function showCard(){
+ let d=data[index];
+ hanja.innerText=d.hanja;
+ meaning.innerText=d.meaning;
+ story.innerText=d.story;
+ emotion.innerText="감정: "+d.emotion;
+}
+function nextCard(){ index=(index+1)%data.length; showCard(); }
+
+function startQuiz(){ hideAll(); quiz.style.display='block'; nextQuiz(); }
+
+function nextQuiz(){
+ let pool = [...data];
+ let current = pool[Math.floor(Math.random()*pool.length)];
+ q_hanja.innerText=current.hanja;
+ choices.innerHTML='';
+
+ let options=[current.meaning];
+ while(options.length<4){
+   let rand = data[Math.floor(Math.random()*data.length)].meaning;
+   if(!options.includes(rand)) options.push(rand);
+ }
+ options.sort(()=>Math.random()-0.5);
+
+ options.forEach(opt=>{
+   let btn=document.createElement('button');
+   btn.innerText=opt;
+   btn.onclick=()=>{
+     if(opt===current.meaning){
+       btn.className='correct';
+       exp+=20;
+     }else{
+       btn.className='wrong';
+       wrongNotes.push(current);
+     }
+     updateLevel();
+     setTimeout(nextQuiz,800);
+   }
+   choices.appendChild(btn);
+ });
+}
+
+function reviewWrong(){
+ if(wrongNotes.length===0){ alert('오답 없음'); return; }
+ hideAll(); quiz.style.display='block';
+}
+
+function goMenu(){ hideAll(); menu.style.display='block'; }
+function hideAll(){ menu.style.display='none'; study.style.display='none'; quiz.style.display='none'; }
+
+load();
+</script>
+</body>
+</html>
